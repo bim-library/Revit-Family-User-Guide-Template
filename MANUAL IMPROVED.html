@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family Template Generator</title>
+<style>
+  :root {
+    --navy: #12355b; --navy-dark: #0f2d4f; --band: #1d4f8a; --band2: #2a68a8;
+    --light: #e8f1fa; --lighter: #f3f8fd; --line: #c5d5e6;
+    --ink: #1e2a38; --app-bg: #e6eaf0; --border: #d3dae3;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; background: var(--app-bg); color: var(--ink); }
+
+  /* ================= APP SHELL ================= */
+  .app { display: grid; grid-template-columns: 430px minmax(0, 1fr); height: 100vh; }
+  .panel { background: #fff; border-right: 1px solid var(--border); overflow-y: auto; }
+  .panel-top { position: sticky; top: 0; z-index: 5; background: #fff; padding: 12px 18px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .panel-top h1 { font-size: 15px; margin: 0; color: var(--navy-dark); }
+  .actions, .tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btn { appearance: none; border: 0; cursor: pointer; background: var(--band); color: #fff; font-family: inherit; font-weight: 600; font-size: 12.5px; padding: 7px 11px; border-radius: 6px; }
+  .btn:hover { background: var(--navy-dark); }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.alt { background: #fff; color: var(--band); border: 1px solid var(--band); }
+  .btn.alt:hover { background: var(--light); }
+  .btn.ghost { background: #eef2f7; color: var(--ink); font-weight: 500; padding: 5px 9px; font-size: 12px; }
+  .btn.ghost:hover { background: #dde5ee; }
+  .panel select { font-size: 12px; padding: 5px; border: 1px solid var(--border); border-radius: 5px; background: #fff; font-family: inherit; }
+  #checkStatus { font-size: 12px; color: #4a5a6c; }
+  .note { font-size: 11px; color: #6b7c90; padding: 8px 18px 0; line-height: 1.45; }
+  #saveStatus { color: #1c7a45; }
+
+  .form { padding: 6px 18px 40px; }
+  fieldset { border: 0; padding: 0; margin: 18px 0 0; min-width: 0; }
+  legend { width: 100%; padding: 6px 10px; margin-bottom: 10px; font-weight: 700; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--navy-dark); background: var(--light); border-radius: 4px; }
+  .field { margin-bottom: 12px; padding: 4px; border-radius: 6px; transition: background .4s; }
+  .field.flash { background: #fff4c2; }
+  .field label.lbl { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #4a5a6c; }
+  .hint { font-size: 11px; color: #7a8a9c; margin: -2px 0 4px; }
+  .field input[type="text"], .field textarea { width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: #fafbfd; }
+  .field textarea { min-height: 96px; resize: vertical; line-height: 1.4; }
+  .field input:focus, .field textarea:focus { outline: 2px solid #8bb7e3; background: #fff; }
+  .file-row { display: flex; align-items: center; gap: 8px; }
+  .file-row input[type="file"] { flex: 1; min-width: 0; font-size: 12px; }
+  .slider-row { display: grid; grid-template-columns: 62px 1fr 44px; gap: 6px; align-items: center; font-size: 12px; color: #4a5a6c; margin-top: 4px; }
+  .slider-row input[type="range"] { width: 100%; }
+  .warn { display: none; margin-top: 4px; font-size: 12px; color: #b4380f; }
+  .warn.show { display: block; }
+  .warn.info { color: #4a6a8a; }
+  .issues { margin-top: 6px; font-size: 12px; }
+  .issues.muted { color: #6b7c90; } .issues.ok { color: #1c7a45; } .issues.err { color: #b4380f; }
+  .issue { background: #fff8e6; border: 1px solid #f0dca8; border-radius: 6px; padding: 6px 8px; margin-top: 6px; line-height: 1.5; }
+  .issue .bad { background: #fde0e0; padding: 0 3px; border-radius: 3px; font-weight: 600; }
+  .issue .sug { margin: 4px 4px 0 0; padding: 2px 9px; border: 1px solid var(--band); background: #fff; color: var(--band); border-radius: 12px; cursor: pointer; font-size: 12px; font-family: inherit; }
+  .issue .sug:hover { background: var(--light); }
+  .issue .sug.ign { border-color: #aab7c6; color: #5b6b7d; }
+  .set-row { display: grid; grid-template-columns: 90px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .lay-row { display: flex; align-items: center; gap: 8px; padding: 5px 2px; font-size: 13px; border-bottom: 1px solid #eef2f7; }
+  .lay-row label { flex: 1; cursor: pointer; }
+  .lay-row .btn.ghost { padding: 2px 8px; }
+  .param-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px; margin-bottom: 10px; background: #fafcfe; transition: background .4s; }
+  .param-card.flash { background: #fff4c2; }
+  .param-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--navy-dark); }
+  .param-head .sp { flex: 1; }
+  .param-head .btn.ghost { padding: 2px 8px; }
+  .param-card label.lbl { margin-top: 4px; }
+  .param-card input[type="text"], .param-card textarea { width: 100%; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+  .param-card textarea { min-height: 64px; resize: vertical; line-height: 1.4; }
+  .param-card input:focus, .param-card textarea:focus { outline: 2px solid #8bb7e3; }
+
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #1e2a38; color: #fff; padding: 9px 16px; border-radius: 8px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 50; max-width: 80vw; }
+  .toast.show { opacity: .94; }
+
+  .stage { overflow: auto; padding: 24px; display: flex; align-items: flex-start; justify-content: center; }
+  .sizer { flex: none; position: relative; }
+
+  /* ================= TEMPLATE CANVAS (fixed 1500 x 1050, absolute layout) ================= */
+  .canvas {
+    --navy: #12355b; --navy-dark: #0f2d4f; --band: #1d4f8a; --band2: #2a68a8;
+    --light: #e8f1fa; --lighter: #f3f8fd; --line: #c5d5e6; --deco1: #bcd4ec; --deco2: #dbe8f5;
+    position: absolute; top: 0; left: 0; width: 1500px; height: 1050px;
+    transform-origin: 0 0; background: #fff; overflow: hidden; color: var(--ink); user-select: none; -webkit-user-select: none;
+    box-shadow: 0 10px 35px rgba(20,40,70,.22), 0 2px 6px rgba(20,40,70,.12);
+  }
+  .abs { position: absolute; }
+  .one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .canvas [data-text] { cursor: pointer; }
+  .canvas [data-img] { cursor: pointer; }
+  .canvas [data-img].has-img { cursor: grab; }
+  .sel { outline: 2px dashed var(--band2); outline-offset: 1px; }
+  .drop { outline: 3px solid var(--band2); outline-offset: -3px; }
+
+  .t-title { left: 36px; top: 10px; width: 545px; height: 58px; font-size: 44px; font-weight: 800; color: var(--navy); line-height: 58px; }
+  .t-sub { left: 36px; top: 72px; width: 545px; height: 24px; font-size: 16.5px; color: #52657a; line-height: 24px; }
+  .t-rule { left: 35px; top: 101px; width: 540px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--navy), var(--band2) 70%, var(--deco1)); }
+
+  .bar-light { background: var(--light); color: var(--navy-dark); font-weight: 800; font-size: 17px; padding: 0 12px; display: flex; align-items: center; letter-spacing: .01em; border-left: 4px solid var(--band2); border-radius: 3px; }
+  .bar-light span, .bar-dark span { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-dark { background: linear-gradient(90deg, var(--navy), var(--band2)); color: #fff; font-weight: 800; font-size: 17px; padding: 0 14px; display: flex; align-items: center; border-radius: 3px; letter-spacing: .01em; }
+
+  .box { border: 1px solid var(--line); background: #fff; border-radius: 4px; }
+  .text-body { font-size: 14px; line-height: 1.5; overflow: hidden; overflow-wrap: anywhere; padding: 8px 10px; color: #1f2d3d; }
+  .text-body .p { white-space: pre-wrap; }
+  .text-body .gap { height: .5em; }
+  .text-body .rl { display: flex; gap: .5em; }
+  .text-body .mk { flex: none; min-width: 1.2em; font-weight: 700; color: var(--band2); }
+  .text-body .tx { flex: 1; min-width: 0; white-space: pre-wrap; }
+  .text-body strong { font-weight: 700; color: var(--navy); }
+
+  .img-box { overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; }
+  .img-box:not(.abs) { position: relative; }
+  .img-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: var(--fit, contain); object-position: var(--pos, center); transform-origin: center; display: none; }
+  .img-box.has-img img { display: block; }
+  .img-box .ph { font-size: 14px; color: #8aa0b8; text-align: center; padding: 6px; }
+  .img-box.has-img .ph { display: none; }
+
+  .s01-h { left: 35px; top: 115px; width: 552px; height: 29px; }
+  .s01-img { left: 35px; top: 144px; width: 327px; height: 197px; border: 1px solid var(--line); background: var(--lighter); border-radius: 4px; }
+  .s01-txt { left: 370px; top: 144px; width: 217px; height: 197px; }
+  .s02-h { left: 35px; top: 349px; width: 552px; height: 29px; }
+  .cell { border: 1px solid var(--line); border-radius: 4px; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
+  .cell-label { flex: none; height: 24px; background: var(--light); color: var(--navy-dark); font-size: 13px; font-weight: 800; padding: 0 12px; display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+  .cell-label span { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cell .img-box { flex: 1; min-height: 0; }
+  .c1 { left: 36px;  top: 381px; width: 287px; height: 183px; }
+  .c2 { left: 330px; top: 381px; width: 257px; height: 183px; }
+  .c3 { left: 36px;  top: 571px; width: 287px; height: 168px; }
+  .c4 { left: 330px; top: 571px; width: 257px; height: 168px; }
+
+  .b03 { left: 593px; top: 38px; width: 772px; height: 32px; }
+  .props { --pos: center top; left: 605px; top: 85px; width: 558px; height: 638px; border: 1px solid var(--line); border-radius: 4px; background: #fff; box-shadow: 0 3px 12px rgba(20,60,110,.14); }
+  .s04 { left: 1177px; top: 85px; width: 292px; height: 640px; border: 1px solid var(--line); border-radius: 4px; background: #fff; display: flex; flex-direction: column; overflow: hidden; }
+  .s04 .bar-dark { height: 42px; flex: none; border-radius: 0; }
+  .ptable { flex: 1; min-height: 0; overflow: hidden; font-size: 13px; line-height: 1.4; color: #1f2d3d; }
+  .phead, .prow { display: grid; grid-template-columns: 38% 62%; border-bottom: 1px solid var(--line); }
+  .phead { background: var(--light); font-weight: 800; color: var(--navy-dark); letter-spacing: .02em; }
+  .hc { padding: 7px 8px; min-width: 0; }
+  .hc:first-child { border-right: 1px solid var(--line); }
+  .hc span { display: block; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  .prow:nth-child(odd) { background: var(--lighter); }
+  .pc, .dc { padding: 6px 8px; min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; cursor: pointer; }
+  .pc { font-weight: 700; color: var(--navy); border-right: 1px solid var(--line); }
+  .dc strong { font-weight: 700; color: var(--navy); }
+
+  .sb { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 4px; background: #fff; top: 751px; height: 235px; overflow: hidden; }
+  .sb .hd { flex: none; height: 30px; border-radius: 0; }
+  .sb .text-body { flex: 1; min-height: 0; }
+  .sb-change { left: 36px; width: 840px; }
+  .sb-trouble { left: 885px; width: 275px; }
+  .sb-imp { left: 1168px; width: 301px; background: #fffaf0; border-color: #efd9a8; }
+  .sb-imp .text-body { background: #fffaf0; }
+  .sb-imp .hd { height: 38px; background: #fdebc8; color: #7a4a00; border-left-color: #d98a00; gap: 12px; padding-left: 12px; }
+  .excl { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #d98a00; color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .sb-imp .hd span.t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .foot-rule { left: 113px; top: 1011px; width: 1356px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--band2), var(--deco1)); }
+  .foot { left: 130px; top: 1019px; width: 1339px; height: 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 12px; color: #52657a; }
+  .foot-l, .foot-r { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .foot-l { flex: 1; }
+  .foot-r { flex: none; max-width: 420px; }
+  .foot .sep { color: var(--band2); flex: none; }
+  .foot .one-line { min-width: 0; }
+  .logo { width: 96px; height: 24px; background: transparent; --pos: left center; flex: none; }
+  .logo:not(.has-img) { display: none; }
+  .deco { pointer-events: none; }
+
+  /* ================= PRINT ================= */
+  @media print {
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html, body { height: auto; background: #fff; }
+    .panel, .toast { display: none !important; }
+    .app { display: block; height: auto; }
+    .stage { display: block; padding: 0; overflow: hidden; }
+    .sizer { overflow: hidden; }
+    .canvas { box-shadow: none; transform-origin: 0 0; }
+    .sel, .drop { outline: none !important; }
+    .img-box .ph { visibility: hidden; }
+  }
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; }
+    .panel { max-height: 55vh; }
+    .stage { min-height: 60vh; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ DATA ENTRY PANEL ============ -->
+  <aside class="panel">
+    <div class="panel-top">
+      <h1>Template Data Entry</h1>
+      <div class="actions">
+        <button class="btn" id="printBtn" type="button">Print to PDF</button>
+        <button class="btn" id="pngBtn" type="button">Download PNG</button>
+        <select id="pngRes" title="PNG resolution">
+          <option value="1080" selected>1080p</option>
+          <option value="2160">4K (2160p)</option>
+        </select>
+      </div>
+      <div class="tools">
+        <button class="btn alt" id="saveBtn" type="button">Save project</button>
+        <button class="btn alt" id="loadBtn" type="button">Load project</button>
+        <button class="btn alt" id="newBtn" type="button">New</button>
+        <input type="file" id="loadFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="tools">
+        <button class="btn alt" id="checkAllBtn" type="button">Check spelling &amp; grammar</button>
+        <select id="langSel" title="Language">
+          <option value="en-US" selected>English (US)</option>
+          <option value="en-GB">English (UK)</option>
+          <option value="auto">Auto-detect</option>
+        </select>
+        <span id="checkStatus"></span>
+      </div>
+    </div>
+    <div class="note">
+      <span id="saveStatus">Autosave on.</span><br>
+      Tips: click anything in the preview to jump to its field &bull; click an image slot, then <b>Ctrl+V</b> to paste a screenshot &bull; drag a file onto a slot &bull; drag a selected image to pan, scroll to zoom.<br>
+      Red underlines are your browser's spell-check. The grammar check sends the field text to LanguageTool (languagetool.org) and needs internet.
+    </div>
+    <div class="form" id="form"></div>
+  </aside>
+
+  <!-- ============ LIVE PREVIEW ============ -->
+  <main class="stage" id="stage">
+    <div class="sizer" id="sizer">
+      <div class="canvas" id="canvas">
+
+        <svg class="abs deco" style="left:1372px;top:0" width="128" height="72" viewBox="0 0 128 72">
+          <polygon points="0,72 50,0 78,0 28,72" style="fill:var(--deco1)"/>
+          <polygon points="34,72 84,0 128,0 128,72" style="fill:var(--deco2)"/>
+        </svg>
+        <svg class="abs deco" style="left:8px;top:937px" width="112" height="112" viewBox="0 0 112 112">
+          <polygon points="0,0 0,30 82,112 112,112" style="fill:var(--deco1)"/>
+          <polygon points="0,52 0,112 60,112" style="fill:var(--band2)"/>
+        </svg>
+        <div class="abs foot-rule"></div>
+
+        <div class="abs t-title one-line" data-text="title"></div>
+        <div class="abs t-sub one-line" data-text="subtitle"></div>
+        <div class="abs t-rule"></div>
+
+        <div class="abs bar-light s01-h"><span data-text="h01"></span></div>
+        <div class="abs img-box s01-img" data-img="img3d"><img alt=""><span class="ph">3D preview image</span></div>
+        <div class="abs box text-body s01-txt" data-text="desc"></div>
+
+        <div class="abs bar-light s02-h"><span data-text="h02"></span></div>
+        <div class="abs cell c1"><div class="cell-label"><span data-text="lblPlan"></span></div><div class="img-box" data-img="imgPlan"><img alt=""><span class="ph">Plan view</span></div></div>
+        <div class="abs cell c2"><div class="cell-label"><span data-text="lblElev"></span></div><div class="img-box" data-img="imgElev"><img alt=""><span class="ph">Elevation / side view</span></div></div>
+        <div class="abs cell c3"><div class="cell-label"><span data-text="lblSect"></span></div><div class="img-box" data-img="imgSect"><img alt=""><span class="ph">Sectional view</span></div></div>
+        <div class="abs cell c4"><div class="cell-label"><span data-text="lblProj"></span></div><div class="img-box" data-img="imgProj"><img alt=""><span class="ph">Project placement view</span></div></div>
+
+        <div class="abs bar-dark b03"><span data-text="h03"></span></div>
+        <div class="abs img-box props" id="props" data-img="imgProps"><img alt=""><span class="ph">Properties dialog screenshot</span></div>
+
+        <div class="abs s04" id="sec04">
+          <div class="bar-dark"><span data-text="h04"></span></div>
+          <div class="ptable" id="ptable"></div>
+        </div>
+
+        <div class="abs sb sb-change" id="blk_change">
+          <div class="hd bar-light"><span data-text="hChange"></span></div>
+          <div class="text-body" data-text="bodyChange"></div>
+        </div>
+        <div class="abs sb sb-trouble" id="blk_trouble">
+          <div class="hd bar-dark"><span data-text="hTrouble"></span></div>
+          <div class="text-body" data-text="bodyTrouble"></div>
+        </div>
+        <div class="abs sb sb-imp" id="blk_important">
+          <div class="hd bar-light"><div class="excl">!</div><span class="t" data-text="hImportant"></span></div>
+          <div class="text-body" data-text="bodyImportant"></div>
+        </div>
+
+        <div class="abs foot" id="foot">
+          <div class="foot-l">
+            <div class="img-box logo" data-img="imgLogo"><img alt=""></div>
+            <span class="one-line" data-text="company"></span><span class="sep" id="sep1">&bull;</span><span class="one-line" data-text="author"></span>
+          </div>
+          <div class="foot-r"><span class="one-line" data-text="revision"></span><span class="sep" id="sep2">&bull;</span><span class="one-line" data-text="date"></span></div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const W = 1500, H = 1050;
+  const STORE_KEY = "family_template_project_v1";
+  const $ = function (id) { return document.getElementById(id); };
+  const clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  const TODAY = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+  const DEFAULT_DICT = "Revit, IFC, BIM, LED, lm, VA, CRI, MEP, RFA, Autodesk, parametric, photometric";
+  const BODY = "BODY TEXT.....";
+  const ORDER_NAMES = { change: "What you may need to change", trouble: "Quick troubleshooting", important: "Important" };
+  const WEIGHTS = { change: 840, trouble: 275, important: 301 };
+
+  /* ---------- Field definitions (every text + image in the template) ---------- */
+  const GROUPS = [
+    { title: "Header", fields: [
+      { key: "title",    type: "text", label: "Main Title", value: "6-Inch Cylindrical Light", fit: [44, 26] },
+      { key: "subtitle", type: "text", label: "Subtitle",   value: "Parametric ceiling-mounted lighting fixture \u2022 Family views & type parameters", fit: [16.5, 10] }
+    ]},
+    { title: "Section 01 \u2014 Description & 3D Preview", fields: [
+      { key: "h01",   type: "text",     label: "Section 01 Header", value: "01 / FAMILY DESCRIPTION & 3D PREVIEW", fit: [17, 11] },
+      { key: "img3d", type: "image",    label: "3D Preview Image" },
+      { key: "desc",  type: "textarea", label: "Family Description (text box)", value: BODY, rich: true, fit: [14, 9] }
+    ]},
+    { title: "Section 02 \u2014 Views & Dimensioning", fields: [
+      { key: "h02",     type: "text",  label: "Section 02 Header", value: "02 / FAMILY VIEWS & DIMENSIONING", fit: [17, 11] },
+      { key: "lblPlan", type: "text",  label: "View 1 Label", value: "1.  PLAN VIEW", fit: [13, 9] },
+      { key: "imgPlan", type: "image", label: "View 1 Image (Plan View)" },
+      { key: "lblElev", type: "text",  label: "View 2 Label", value: "2.  ELEVATION / SIDE VIEW", fit: [13, 9] },
+      { key: "imgElev", type: "image", label: "View 2 Image (Elevation / Side View)" },
+      { key: "lblSect", type: "text",  label: "View 3 Label", value: "3.  SECTIONAL VIEW", fit: [13, 9] },
+      { key: "imgSect", type: "image", label: "View 3 Image (Sectional View)" },
+      { key: "lblProj", type: "text",  label: "View 4 Label", value: "4.  PROJECT PLACEMENT VIEW", fit: [13, 9] },
+      { key: "imgProj", type: "image", label: "View 4 Image (Project Placement View)" }
+    ]},
+    { title: "Section 03 \u2014 Key Parameters", fields: [
+      { key: "h03",      type: "text",  label: "Section 03 Banner Text", value: "03 /  KEY PARAMETERS AND", fit: [17, 11] },
+      { key: "imgProps", type: "image", label: "Properties Dialog Screenshot" }
+    ]},
+    { title: "Section 04 \u2014 Step by Step Guide", fields: [
+      { key: "h04",  type: "text", label: "Section 04 Header", value: "04  STEP BY STEP GUIDE", fit: [17, 11] },
+      { key: "colP", type: "text", label: "Table column 1 heading", value: "PARAMETER", fit: [12, 9] },
+      { key: "colD", type: "text", label: "Table column 2 heading", value: "DESCRIPTION", fit: [12, 9] }
+    ], after: "params" },
+    { title: "Bottom \u2014 What You May Need to Change", fields: [
+      { key: "hChange",    type: "text",     label: "Header", value: "WHAT YOU MAY NEED TO CHANGE", fit: [17, 11] },
+      { key: "bodyChange", type: "textarea", label: "Body",   value: BODY, rich: true, fit: [14, 9] }
+    ]},
+    { title: "Bottom \u2014 Quick Troubleshooting", fields: [
+      { key: "hTrouble",    type: "text",     label: "Header", value: "QUICK TROUBLESHOOTING", fit: [17, 11] },
+      { key: "bodyTrouble", type: "textarea", label: "Body",   value: BODY, rich: true, fit: [14, 9] }
+    ]},
+    { title: "Bottom \u2014 Important", fields: [
+      { key: "hImportant",    type: "text",     label: "Header", value: "IMPORTANT", fit: [17, 11] },
+      { key: "bodyImportant", type: "textarea", label: "Body",   value: BODY, rich: true, fit: [14, 9] }
+    ]},
+    { title: "Footer & Branding", fields: [
+      { key: "company",  type: "text",  label: "Company / Organisation", value: "", fit: [12, 8] },
+      { key: "author",   type: "text",  label: "Author", value: "", fit: [12, 8] },
+      { key: "revision", type: "text",  label: "Revision", value: "Rev 01", fit: [12, 8] },
+      { key: "date",     type: "text",  label: "Date", value: TODAY, fit: [12, 8] },
+      { key: "imgLogo",  type: "image", label: "Company Logo (shown in footer)" }
+    ]}
+  ];
+
+  const FIELDS = [];
+  const FIELD = {};
+  GROUPS.forEach(function (g) { g.fields.forEach(function (f) { FIELDS.push(f); FIELD[f.key] = f; }); });
+
+  const THEMES = {
+    blue:     { name: "Ocean blue", v: { "--navy": "#12355b", "--navy-dark": "#0f2d4f", "--band": "#1d4f8a", "--band2": "#2a68a8", "--light": "#e8f1fa", "--lighter": "#f3f8fd", "--line": "#c5d5e6", "--deco1": "#bcd4ec", "--deco2": "#dbe8f5" } },
+    teal:     { name: "Teal",       v: { "--navy": "#0b3b3f", "--navy-dark": "#082d30", "--band": "#0f6b6e", "--band2": "#1c8f8f", "--light": "#e6f5f4", "--lighter": "#f2fafa", "--line": "#bfdcdb", "--deco1": "#b5dedc", "--deco2": "#d9eeed" } },
+    graphite: { name: "Graphite",   v: { "--navy": "#1f2933", "--navy-dark": "#161d25", "--band": "#3a4a5c", "--band2": "#5b6d82", "--light": "#eceff3", "--lighter": "#f6f7f9", "--line": "#cfd5dd", "--deco1": "#c4ccd6", "--deco2": "#e0e4ea" } },
+    indigo:   { name: "Indigo",     v: { "--navy": "#1e1b4b", "--navy-dark": "#15123a", "--band": "#3730a3", "--band2": "#4f46e5", "--light": "#eceefd", "--lighter": "#f5f6fe", "--line": "#cdd0f3", "--deco1": "#c7cbf5", "--deco2": "#e0e2fa" } },
+    forest:   { name: "Forest",     v: { "--navy": "#12372a", "--navy-dark": "#0c291f", "--band": "#1e6b4a", "--band2": "#2e8b60", "--light": "#e8f5ee", "--lighter": "#f3faf6", "--line": "#c3dfd0", "--deco1": "#bfe0cf", "--deco2": "#dcefe5" } }
+  };
+  const PAGES = {
+    A4:     { name: "A4 landscape",     w: "297mm", h: "210mm", pw: 1122.52, ph: 793.7,  size: "A4" },
+    A3:     { name: "A3 landscape",     w: "420mm", h: "297mm", pw: 1587.4,  ph: 1122.52, size: "A3" },
+    Letter: { name: "Letter landscape", w: "11in",  h: "8.5in", pw: 1056,    ph: 816,    size: "letter" }
+  };
+
+  /* ---------- State ---------- */
+  function imgDefault() { return { src: "", zoom: 1, x: 0, y: 0, fit: "contain" }; }
+  function defaultState() {
+    const s = { v: 3, params: [{ p: "Parameter", d: "Description....." }], texts: {}, images: {}, settings: {
+      theme: "blue", page: "A4",
+      show: { s04: true, change: true, trouble: true, important: true, footer: true },
+      order: ["change", "trouble", "important"], dict: DEFAULT_DICT
+    }};
+    FIELDS.forEach(function (f) { if (f.type === "image") s.images[f.key] = imgDefault(); else s.texts[f.key] = f.value; });
+    return s;
+  }
+  function sanitize(obj) {
+    const s = defaultState();
+    if (!obj || typeof obj !== "object") return s;
+    if (obj.texts) FIELDS.forEach(function (f) { if (f.type !== "image" && typeof obj.texts[f.key] === "string") s.texts[f.key] = obj.texts[f.key]; });
+    if (obj.images) FIELDS.forEach(function (f) {
+      if (f.type !== "image" || !obj.images[f.key]) return;
+      const o = obj.images[f.key], d = s.images[f.key];
+      if (typeof o.src === "string" && (o.src === "" || /^data:image\//.test(o.src))) d.src = o.src;
+      if (isFinite(o.zoom)) d.zoom = clamp(+o.zoom, 0.5, 4);
+      if (isFinite(o.x)) d.x = clamp(+o.x, -100, 100);
+      if (isFinite(o.y)) d.y = clamp(+o.y, -100, 100);
+      if (["contain", "cover", "fill"].indexOf(o.fit) >= 0) d.fit = o.fit;
+    });
+    if (Array.isArray(obj.params)) {
+      s.params = obj.params.slice(0, 30).filter(function (r) { return r && typeof r === "object"; }).map(function (r) {
+        return { p: typeof r.p === "string" ? r.p.slice(0, 300) : "", d: typeof r.d === "string" ? r.d.slice(0, 1000) : "" };
+      });
+    }
+    const st = obj.settings || {};
+    if (THEMES[st.theme]) s.settings.theme = st.theme;
+    if (PAGES[st.page]) s.settings.page = st.page;
+    if (st.show) Object.keys(s.settings.show).forEach(function (k) { if (typeof st.show[k] === "boolean") s.settings.show[k] = st.show[k]; });
+    if (Array.isArray(st.order) && st.order.length === 3 && ["change", "trouble", "important"].every(function (k) { return st.order.indexOf(k) >= 0; })) s.settings.order = st.order.slice();
+    if (typeof st.dict === "string") s.settings.dict = st.dict;
+    return s;
+  }
+  let state = defaultState();
+
+  const inputs = {}, fieldEls = {}, warnEls = {}, issueEls = {}, imgUI = {};
+  let activeKey = null;
+
+  /* ---------- Small helpers ---------- */
+  let toastTimer = null;
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3200);
+  }
+  function downloadBlob(blob, name) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+  function slug() { return (state.texts.title || "template").trim().replace(/[^\w\-]+/g, "_") || "template"; }
+
+  /* ---------- Autosave ---------- */
+  let saveTimer = null;
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      const el = $("saveStatus");
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(state));
+        el.style.color = "#1c7a45";
+        el.textContent = "Autosaved \u2713 " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      } catch (e) {
+        el.style.color = "#b4380f";
+        el.textContent = "Autosave unavailable (storage full or blocked) \u2014 use Save project.";
+      }
+    }, 700);
+  }
+
+  /* ---------- Rendering text ---------- */
+  function inline(parent, str) {
+    str.split(/(\*\*[^*]+\*\*)/).forEach(function (seg) {
+      if (!seg) return;
+      if (seg.length > 4 && seg.slice(0, 2) === "**" && seg.slice(-2) === "**") {
+        const b = document.createElement("strong"); b.textContent = seg.slice(2, -2); parent.appendChild(b);
+      } else parent.appendChild(document.createTextNode(seg));
+    });
+  }
+  function renderRich(el, text) {
+    el.textContent = "";
+    text.split("\n").forEach(function (line) {
+      if (!line.trim()) { const g = document.createElement("div"); g.className = "gap"; el.appendChild(g); return; }
+      let m = line.match(/^\s*[-*\u2022]\s+(.*)$/), mk = "\u2022", body = null;
+      if (m) body = m[1];
+      else if ((m = line.match(/^\s*(\d+)[.)]\s+(.*)$/))) { mk = m[1] + "."; body = m[2]; }
+      if (body !== null) {
+        const row = document.createElement("div"); row.className = "rl";
+        const a = document.createElement("span"); a.className = "mk"; a.textContent = mk;
+        const b = document.createElement("span"); b.className = "tx"; inline(b, body);
+        row.appendChild(a); row.appendChild(b); el.appendChild(row);
+      } else {
+        const p = document.createElement("div"); p.className = "p"; inline(p, line); el.appendChild(p);
+      }
+    });
+  }
+  function renderText(key) {
+    const f = FIELD[key], v = state.texts[key] || "";
+    document.querySelectorAll('[data-text="' + key + '"]').forEach(function (el) {
+      if (f.rich) renderRich(el, v); else el.textContent = v;
+    });
+    if (key === "company" || key === "author") $("sep1").style.display = (state.texts.company && state.texts.author) ? "" : "none";
+    if (key === "revision" || key === "date") $("sep2").style.display = (state.texts.revision && state.texts.date) ? "" : "none";
+  }
+
+  /* ---------- Auto-fit text (shrinks font before cutting text off) ---------- */
+  function fitText(key) {
+    const f = FIELD[key];
+    const el = document.querySelector('[data-text="' + key + '"]');
+    if (!f || !f.fit || !el) return;
+    const max = f.fit[0], min = f.fit[1];
+    let size = max;
+    el.style.fontSize = size + "px";
+    const over = function () { return el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1; };
+    while (over() && size > min) { size -= 0.5; el.style.fontSize = size + "px"; }
+    const still = over() && el.clientHeight > 0, shrunk = size < max;
+    const w = warnEls[key];
+    if (w) {
+      w.className = "warn" + (still ? " show" : (shrunk ? " show info" : ""));
+      w.textContent = still ? "Text is still longer than the space available at the smallest size \u2014 extra text is cut off. Please shorten it."
+                           : (shrunk ? "Auto-shrunk to " + size + "px to fit." : "");
+    }
+  }
+  function refitAll() { FIELDS.forEach(function (f) { if (f.type !== "image") fitText(f.key); }); fitTable(); }
+
+  /* ---------- Images ---------- */
+  function applyImage(key) {
+    const im = state.images[key];
+    document.querySelectorAll('[data-img="' + key + '"]').forEach(function (box) {
+      const img = box.querySelector("img");
+      if (im.src) {
+        if (img._src !== im.src) { img.src = im.src; img._src = im.src; }
+        box.classList.add("has-img");
+      } else { img.removeAttribute("src"); img._src = ""; box.classList.remove("has-img"); }
+      box.style.setProperty("--fit", im.fit);
+      img.style.transform = "translate(" + im.x + "%," + im.y + "%) scale(" + im.zoom + ")";
+    });
+    syncImgUI(key);
+    scheduleSave();
+  }
+  function syncImgUI(key) {
+    const u = imgUI[key], im = state.images[key];
+    if (!u) return;
+    u.fit.value = im.fit;
+    u.zoom.input.value = im.zoom; u.zoom.out.textContent = Math.round(im.zoom * 100) + "%";
+    u.x.input.value = im.x; u.x.out.textContent = Math.round(im.x) + "%";
+    u.y.input.value = im.y; u.y.out.textContent = Math.round(im.y) + "%";
+    u.file.value = im.src ? u.file.value : "";
+  }
+  function downscale(dataUrl, type, cb) {
+    const im = new Image();
+    im.onload = function () {
+      const MAX = 2400, m = Math.max(im.naturalWidth, im.naturalHeight);
+      if (!m || m <= MAX) { cb(dataUrl); return; }
+      const s = MAX / m, c = document.createElement("canvas");
+      c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+      cb(c.toDataURL(type === "image/jpeg" ? "image/jpeg" : "image/png", 0.92));
+    };
+    im.onerror = function () { cb(dataUrl); };
+    im.src = dataUrl;
+  }
+  function setImageFile(key, file) {
+    if (!file || !/^image\//.test(file.type)) { toast("Please choose an image file."); return; }
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      downscale(e.target.result, file.type, function (src) {
+        const d = imgDefault(); d.src = src; d.fit = state.images[key].fit;
+        state.images[key] = d;
+        applyImage(key);
+        selectKey(key);
+      });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ---------- Selection / click-to-edit ---------- */
+  function isImg(key) { return !!(key && state.images[key]); }
+  function selectKey(key) {
+    activeKey = key;
+    document.querySelectorAll(".sel").forEach(function (e) { e.classList.remove("sel"); });
+    document.querySelectorAll('[data-text="' + key + '"],[data-img="' + key + '"]').forEach(function (e) { e.classList.add("sel"); });
+  }
+  function focusField(key) {
+    const field = fieldEls[key];
+    if (!field) return;
+    field.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (inputs[key]) inputs[key].focus({ preventScroll: true });
+    field.classList.add("flash");
+    setTimeout(function () { field.classList.remove("flash"); }, 1300);
+    selectKey(key);
+  }
+
+  /* ---------- Form ---------- */
+  const form = $("form");
+
+  function mkLabel(text, forId) {
+    const l = document.createElement("label"); l.className = "lbl"; l.textContent = text;
+    if (forId) l.setAttribute("for", forId);
+    return l;
+  }
+  function mkSlider(label, min, max, step, onInput) {
+    const row = document.createElement("div"); row.className = "slider-row";
+    const sp = document.createElement("span"); sp.textContent = label;
+    const input = document.createElement("input"); input.type = "range"; input.min = min; input.max = max; input.step = step;
+    const out = document.createElement("span");
+    input.addEventListener("input", function () { onInput(parseFloat(input.value)); });
+    row.appendChild(sp); row.appendChild(input); row.appendChild(out);
+    return { row: row, input: input, out: out };
+  }
+
+  function buildImageField(f, wrap) {
+    const key = f.key;
+    const row = document.createElement("div"); row.className = "file-row";
+    const file = document.createElement("input"); file.type = "file"; file.id = "f_" + key; file.accept = "image/*";
+    file.addEventListener("change", function () { if (file.files && file.files[0]) setImageFile(key, file.files[0]); });
+    const clear = document.createElement("button"); clear.type = "button"; clear.className = "btn ghost"; clear.textContent = "Remove";
+    clear.addEventListener("click", function () { file.value = ""; state.images[key] = imgDefault(); applyImage(key); });
+    row.appendChild(file); row.appendChild(clear); wrap.appendChild(row);
+
+    const fitRow = document.createElement("div"); fitRow.className = "file-row"; fitRow.style.marginTop = "6px";
+    const fl = document.createElement("span"); fl.textContent = "Fit:"; fl.style.fontSize = "12px"; fl.style.color = "#4a5a6c";
+    const sel = document.createElement("select");
+    [["contain", "Fit inside (no crop)"], ["cover", "Fill box (crop edges)"], ["fill", "Stretch to box"]].forEach(function (o) {
+      const op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op);
+    });
+    sel.addEventListener("change", function () { state.images[key].fit = sel.value; applyImage(key); });
+    const reset = document.createElement("button"); reset.type = "button"; reset.className = "btn ghost"; reset.textContent = "Reset zoom/pan";
+    reset.addEventListener("click", function () { const im = state.images[key]; im.zoom = 1; im.x = 0; im.y = 0; applyImage(key); });
+    fitRow.appendChild(fl); fitRow.appendChild(sel); fitRow.appendChild(reset); wrap.appendChild(fitRow);
+
+    const z = mkSlider("Zoom", 0.5, 4, 0.05, function (v) { state.images[key].zoom = v; applyImage(key); });
+    const px = mkSlider("Move \u2194", -100, 100, 1, function (v) { state.images[key].x = v; applyImage(key); });
+    const py = mkSlider("Move \u2195", -100, 100, 1, function (v) { state.images[key].y = v; applyImage(key); });
+    wrap.appendChild(z.row); wrap.appendChild(px.row); wrap.appendChild(py.row);
+    imgUI[key] = { file: file, fit: sel, zoom: z, x: px, y: py };
+  }
+
+  function buildTextField(f, wrap) {
+    const key = f.key;
+    const input = document.createElement(f.type === "textarea" ? "textarea" : "input");
+    if (f.type === "text") input.type = "text";
+    input.id = "f_" + key;
+    input.setAttribute("spellcheck", "true"); input.lang = "en";
+    wrap.querySelector("label").setAttribute("for", input.id);
+    if (f.rich) {
+      const h = document.createElement("div"); h.className = "hint";
+      h.textContent = "Formatting: **bold**, start a line with - for bullets or 1. for numbered steps.";
+      wrap.appendChild(h);
+    }
+    wrap.appendChild(input);
+    const warn = document.createElement("div"); warn.className = "warn"; wrap.appendChild(warn);
+    const chk = document.createElement("button"); chk.type = "button"; chk.className = "btn ghost"; chk.textContent = "Check this field"; chk.style.marginTop = "6px";
+    chk.addEventListener("click", function () { checkField(key); });
+    const res = document.createElement("div"); res.className = "issues";
+    wrap.appendChild(chk); wrap.appendChild(res);
+    input.addEventListener("input", function () {
+      state.texts[key] = input.value; renderText(key); fitText(key);
+      res.textContent = ""; res.className = "issues"; scheduleSave();
+    });
+    inputs[key] = input; warnEls[key] = warn; issueEls[key] = res;
+  }
+
+  function mkGroup(title) {
+    const fs = document.createElement("fieldset");
+    const lg = document.createElement("legend"); lg.textContent = title; fs.appendChild(lg);
+    form.appendChild(fs); return fs;
+  }
+
+  function buildForm() {
+    GROUPS.forEach(function (g) {
+      const fs = mkGroup(g.title);
+      g.fields.forEach(function (f) {
+        const wrap = document.createElement("div"); wrap.className = "field"; wrap.dataset.key = f.key;
+        wrap.appendChild(mkLabel(f.label));
+        if (f.type === "image") buildImageField(f, wrap); else buildTextField(f, wrap);
+        wrap.addEventListener("focusin", function () { selectKey(f.key); });
+        fieldEls[f.key] = wrap; fs.appendChild(wrap);
+      });
+      if (g.after === "params") buildParamSection(fs);
+    });
+
+    /* Layout & appearance */
+    const lay = mkGroup("Layout & Appearance");
+    const r1 = document.createElement("div"); r1.className = "set-row";
+    r1.appendChild(mkLabel("Colour theme"));
+    const themeSel = document.createElement("select"); themeSel.id = "themeSel";
+    Object.keys(THEMES).forEach(function (k) { const o = document.createElement("option"); o.value = k; o.textContent = THEMES[k].name; themeSel.appendChild(o); });
+    themeSel.addEventListener("change", function () { state.settings.theme = themeSel.value; applyTheme(); scheduleSave(); });
+    r1.appendChild(themeSel); lay.appendChild(r1);
+    const r2 = document.createElement("div"); r2.className = "set-row";
+    r2.appendChild(mkLabel("Print page size"));
+    const pageSel = document.createElement("select"); pageSel.id = "pageSel";
+    Object.keys(PAGES).forEach(function (k) { const o = document.createElement("option"); o.value = k; o.textContent = PAGES[k].name; pageSel.appendChild(o); });
+    pageSel.addEventListener("change", function () { state.settings.page = pageSel.value; updatePrintStyle(); scheduleSave(); });
+    r2.appendChild(pageSel); lay.appendChild(r2);
+    const hint = document.createElement("div"); hint.className = "hint"; hint.textContent = "Show / hide sections. Use the arrows to reorder the bottom row. The remaining boxes resize to fill the row.";
+    lay.appendChild(hint);
+    const rows = document.createElement("div"); rows.id = "layoutRows"; lay.appendChild(rows);
+
+    /* Custom dictionary */
+    const dic = mkGroup("Custom Dictionary");
+    const dh = document.createElement("div"); dh.className = "hint";
+    dh.textContent = "Technical words the grammar check should accept (comma separated). Your browser's own red underlines can't use this list.";
+    dic.appendChild(dh);
+    const ta = document.createElement("textarea"); ta.id = "dictTa"; ta.style.width = "100%"; ta.style.minHeight = "70px";
+    ta.style.font = "inherit"; ta.style.fontSize = "13px"; ta.style.padding = "8px 10px"; ta.style.border = "1px solid var(--border)"; ta.style.borderRadius = "6px";
+    ta.setAttribute("spellcheck", "false");
+    ta.addEventListener("input", function () { state.settings.dict = ta.value; scheduleSave(); });
+    dic.appendChild(ta);
+  }
+
+  /* ---------- Section 04: Parameter / Description table ---------- */
+  function buildParamSection(fs) {
+    const h = document.createElement("div"); h.className = "hint";
+    h.textContent = "Add one row per parameter: its name on the left, its description on the right. Rows appear in the table in this order. Tip: **bold** works in descriptions.";
+    fs.appendChild(h);
+    const w = document.createElement("div"); w.className = "warn"; w.id = "paramWarn"; fs.appendChild(w);
+    const rows = document.createElement("div"); rows.id = "paramRows"; fs.appendChild(rows);
+    const add = document.createElement("button"); add.type = "button"; add.className = "btn"; add.textContent = "+ Add row";
+    add.addEventListener("click", function () {
+      if (state.params.length >= 30) { toast("Maximum of 30 rows."); return; }
+      state.params.push({ p: "", d: "" });
+      renderParamForm(); renderParams(); fitTable(); scheduleSave();
+      const inp = inputs["row" + (state.params.length - 1) + "p"];
+      if (inp) { inp.scrollIntoView({ block: "center", behavior: "smooth" }); inp.focus({ preventScroll: true }); }
+    });
+    fs.appendChild(add);
+  }
+
+  function renderParamForm() {
+    const box = $("paramRows");
+    if (!box) return;
+    box.textContent = "";
+    Object.keys(inputs).forEach(function (k) { if (/^row\d+[pd]$/.test(k)) { delete inputs[k]; delete issueEls[k]; } });
+    state.params.forEach(function (r, i) {
+      const card = document.createElement("div"); card.className = "param-card";
+      const head = document.createElement("div"); head.className = "param-head";
+      const t = document.createElement("span"); t.className = "sp"; t.textContent = "Row " + (i + 1);
+      head.appendChild(t);
+      [["\u2191", -1], ["\u2193", 1]].forEach(function (d) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost"; b.textContent = d[0];
+        b.disabled = (i + d[1] < 0 || i + d[1] >= state.params.length);
+        b.addEventListener("click", function () {
+          const j = i + d[1], tmp = state.params[i]; state.params[i] = state.params[j]; state.params[j] = tmp;
+          renderParamForm(); renderParams(); fitTable(); scheduleSave();
+        });
+        head.appendChild(b);
+      });
+      const del = document.createElement("button"); del.type = "button"; del.className = "btn ghost"; del.textContent = "Delete";
+      del.addEventListener("click", function () {
+        state.params.splice(i, 1);
+        renderParamForm(); renderParams(); fitTable(); scheduleSave();
+      });
+      head.appendChild(del);
+      card.appendChild(head);
+
+      function mk(col, label, multi) {
+        const key = "row" + i + col;
+        const inp = document.createElement(multi ? "textarea" : "input");
+        if (!multi) inp.type = "text";
+        inp.id = "f_" + key; inp.setAttribute("spellcheck", "true"); inp.lang = "en"; inp.value = r[col];
+        const res = document.createElement("div"); res.className = "issues";
+        inp.addEventListener("input", function () {
+          r[col] = inp.value; renderParams(); fitTable();
+          res.textContent = ""; res.className = "issues"; scheduleSave();
+        });
+        inputs[key] = inp; issueEls[key] = res;
+        card.appendChild(mkLabel(label, inp.id)); card.appendChild(inp); card.appendChild(res);
+      }
+      mk("p", "Parameter", false);
+      mk("d", "Description", true);
+      const chk = document.createElement("button"); chk.type = "button"; chk.className = "btn ghost"; chk.textContent = "Check this row"; chk.style.marginTop = "6px";
+      chk.addEventListener("click", function () { checkField("row" + i + "p").then(function () { return checkField("row" + i + "d"); }); });
+      card.appendChild(chk);
+      box.appendChild(card);
+    });
+  }
+
+  function renderParams() {
+    const el = $("ptable");
+    if (!el) return;
+    el.textContent = "";
+    const head = document.createElement("div"); head.className = "phead";
+    ["colP", "colD"].forEach(function (k) {
+      const c = document.createElement("div"); c.className = "hc";
+      const s = document.createElement("span"); s.dataset.text = k; s.textContent = state.texts[k] || "";
+      c.appendChild(s); head.appendChild(c);
+    });
+    el.appendChild(head);
+    state.params.forEach(function (r, i) {
+      const row = document.createElement("div"); row.className = "prow"; row.dataset.param = i;
+      const pc = document.createElement("div"); pc.className = "pc"; pc.textContent = r.p;
+      const dc = document.createElement("div"); dc.className = "dc"; inline(dc, r.d);
+      row.appendChild(pc); row.appendChild(dc); el.appendChild(row);
+    });
+    fitText("colP"); fitText("colD");
+  }
+
+  function fitTable() {
+    const el = $("ptable");
+    if (!el) return;
+    let size = 13;
+    el.style.fontSize = size + "px";
+    const over = function () { return el.scrollHeight > el.clientHeight + 1; };
+    while (over() && size > 8) { size -= 0.5; el.style.fontSize = size + "px"; }
+    const w = $("paramWarn");
+    if (w) {
+      const still = over() && el.clientHeight > 0, shrunk = size < 13;
+      w.className = "warn" + (still ? " show" : (shrunk ? " show info" : ""));
+      w.textContent = still ? "The table is full \u2014 extra rows are cut off. Shorten the text or remove rows."
+                            : (shrunk ? "Table text auto-shrunk to " + size + "px to fit." : "");
+    }
+  }
+
+  function focusParam(i, col) {
+    const inp = inputs["row" + i + col];
+    if (!inp) return;
+    const card = inp.closest(".param-card");
+    card.scrollIntoView({ block: "center", behavior: "smooth" });
+    inp.focus({ preventScroll: true });
+    card.classList.add("flash");
+    setTimeout(function () { card.classList.remove("flash"); }, 1300);
+  }
+
+  function renderLayoutRows() {
+    const box = $("layoutRows"); box.textContent = "";
+    const sh = state.settings.show, order = state.settings.order;
+    function row(id, label, idx) {
+      const r = document.createElement("div"); r.className = "lay-row";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = "show_" + id; cb.checked = !!sh[id];
+      cb.addEventListener("change", function () { sh[id] = cb.checked; layout(); refitAll(); scheduleSave(); });
+      const lb = document.createElement("label"); lb.setAttribute("for", cb.id); lb.textContent = label;
+      r.appendChild(cb); r.appendChild(lb);
+      if (idx !== null) {
+        [["\u2191", -1], ["\u2193", 1]].forEach(function (d) {
+          const b = document.createElement("button"); b.type = "button"; b.className = "btn ghost"; b.textContent = d[0];
+          b.disabled = (idx + d[1] < 0 || idx + d[1] >= order.length);
+          b.addEventListener("click", function () { move(idx, d[1]); });
+          r.appendChild(b);
+        });
+      }
+      box.appendChild(r);
+    }
+    row("s04", "Section 04 \u2014 Step by step guide (right column)", null);
+    order.forEach(function (id, i) { row(id, "Bottom row: " + ORDER_NAMES[id], i); });
+    row("footer", "Footer (company, author, revision, date, logo)", null);
+  }
+  function move(i, d) {
+    const o = state.settings.order, j = i + d;
+    if (j < 0 || j >= o.length) return;
+    const t = o[i]; o[i] = o[j]; o[j] = t;
+    renderLayoutRows(); layout(); refitAll(); scheduleSave();
+  }
+
+  /* ---------- Layout, theme, print ---------- */
+  function layout() {
+    const sh = state.settings.show, order = state.settings.order;
+    const blocks = { change: $("blk_change"), trouble: $("blk_trouble"), important: $("blk_important") };
+    Object.keys(blocks).forEach(function (id) { if (!sh[id]) blocks[id].style.display = "none"; });
+    const vis = order.filter(function (id) { return sh[id]; });
+    const gap = 9, avail = (1469 - 36) - gap * (vis.length - 1);
+    const sum = vis.reduce(function (a, id) { return a + WEIGHTS[id]; }, 0);
+    let x = 36;
+    vis.forEach(function (id, i) {
+      const b = blocks[id];
+      const w = (i === vis.length - 1) ? (1469 - x) : Math.round(avail * WEIGHTS[id] / sum);
+      b.style.display = ""; b.style.left = x + "px"; b.style.width = w + "px";
+      x += w + gap;
+    });
+    $("sec04").style.display = sh.s04 ? "" : "none";
+    $("props").style.width = sh.s04 ? "558px" : "864px";
+    $("foot").style.display = sh.footer ? "" : "none";
+  }
+  function applyTheme() {
+    const v = THEMES[state.settings.theme].v;
+    Object.keys(v).forEach(function (k) { $("canvas").style.setProperty(k, v[k]); });
+  }
+  function updatePrintStyle() {
+    let st = $("printStyle");
+    if (!st) { st = document.createElement("style"); st.id = "printStyle"; document.head.appendChild(st); }
+    const P = PAGES[state.settings.page];
+    const s = Math.min(P.pw / W, P.ph / H);
+    const x = (P.pw - W * s) / 2, y = (P.ph - H * s) / 2;
+    st.textContent = "@page{size:" + P.size + " landscape;margin:0}" +
+      "@media print{.stage{width:" + P.w + ";height:calc(" + P.h + " - 1px)}" +
+      ".sizer{width:" + P.w + " !important;height:calc(" + P.h + " - 1px) !important}" +
+      ".canvas{transform:translate(" + x.toFixed(2) + "px," + y.toFixed(2) + "px) scale(" + s.toFixed(5) + ") !important}}";
+  }
+  function syncSettingsUI() {
+    $("themeSel").value = state.settings.theme;
+    $("pageSel").value = state.settings.page;
+    $("dictTa").value = state.settings.dict;
+    renderLayoutRows();
+  }
+
+  function renderAll() {
+    FIELDS.forEach(function (f) {
+      if (f.type === "image") { applyImage(f.key); }
+      else { inputs[f.key].value = state.texts[f.key]; renderText(f.key); }
+    });
+    renderParamForm(); renderParams();
+    syncSettingsUI(); applyTheme(); layout(); updatePrintStyle(); refitAll(); fitTable(); fit();
+  }
+
+  /* ---------- Fit preview into the stage ---------- */
+  const stage = $("stage"), sizer = $("sizer"), canvas = $("canvas");
+  let curScale = 1;
+  function fit() {
+    const cs = getComputedStyle(stage);
+    const aw = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const ah = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    curScale = Math.max(0.2, Math.min(aw / W, ah / H));
+    canvas.style.transform = "scale(" + curScale + ")";
+    sizer.style.width = (W * curScale) + "px";
+    sizer.style.height = (H * curScale) + "px";
+  }
+  window.addEventListener("resize", fit);
+  if (window.ResizeObserver) new ResizeObserver(fit).observe(stage);
+
+  /* ---------- Preview interaction ---------- */
+  let drag = null, dragMoved = false, lastDragEnd = 0;
+  canvas.addEventListener("click", function (e) {
+    if (Date.now() - lastDragEnd < 150) return;
+    const pr = e.target.closest("[data-param]");
+    if (pr) { focusParam(+pr.dataset.param, e.target.closest(".dc") ? "d" : "p"); return; }
+    const t = e.target.closest("[data-text],[data-img]");
+    if (!t) return;
+    focusField(t.dataset.text || t.dataset.img);
+  });
+  canvas.addEventListener("pointerdown", function (e) {
+    const b = e.target.closest("[data-img].has-img");
+    if (!b || e.button !== 0) return;
+    const key = b.dataset.img, im = state.images[key];
+    selectKey(key);
+    drag = { key: key, box: b, sx: e.clientX, sy: e.clientY, ox: im.x, oy: im.y };
+    dragMoved = false;
+    try { b.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+    if (!dragMoved && Math.hypot(dx, dy) < 4) return;
+    dragMoved = true;
+    const im = state.images[drag.key];
+    im.x = clamp(Math.round(drag.ox + dx / (curScale * drag.box.offsetWidth) * 100), -100, 100);
+    im.y = clamp(Math.round(drag.oy + dy / (curScale * drag.box.offsetHeight) * 100), -100, 100);
+    applyImage(drag.key);
+  });
+  function endDrag() { if (drag && dragMoved) lastDragEnd = Date.now(); drag = null; }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("wheel", function (e) {
+    const b = e.target.closest("[data-img].has-img");
+    if (!b || b.dataset.img !== activeKey) return;
+    e.preventDefault();
+    const im = state.images[activeKey];
+    im.zoom = clamp(+(im.zoom * (e.deltaY < 0 ? 1.08 : 0.926)).toFixed(3), 0.5, 4);
+    applyImage(activeKey);
+  }, { passive: false });
+
+  function hasFiles(e) { return e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") >= 0; }
+  canvas.addEventListener("dragover", function (e) {
+    const b = e.target.closest("[data-img]");
+    if (b && hasFiles(e)) { e.preventDefault(); b.classList.add("drop"); }
+  });
+  canvas.addEventListener("dragleave", function (e) { const b = e.target.closest("[data-img]"); if (b) b.classList.remove("drop"); });
+  canvas.addEventListener("drop", function (e) {
+    const b = e.target.closest("[data-img]");
+    if (!b) return;
+    e.preventDefault(); b.classList.remove("drop");
+    const f = Array.prototype.find.call(e.dataTransfer.files || [], function (x) { return /^image\//.test(x.type); });
+    if (f) setImageFile(b.dataset.img, f);
+  });
+  ["dragover", "drop"].forEach(function (ev) {
+    window.addEventListener(ev, function (e) {
+      if (!hasFiles(e)) return;
+      if (e.target.closest && e.target.closest('input[type="file"]')) return;
+      e.preventDefault();
+    });
+  });
+  document.addEventListener("paste", function (e) {
+    const files = e.clipboardData && e.clipboardData.files;
+    if (!files || !files.length) return;
+    const f = Array.prototype.find.call(files, function (x) { return /^image\//.test(x.type); });
+    if (!f) return;
+    e.preventDefault();
+    if (!isImg(activeKey)) { toast("Click an image slot in the preview (or its field) first, then paste."); return; }
+    setImageFile(activeKey, f);
+    toast("Image pasted.");
+  });
+
+  /* ---------- Spelling & grammar (LanguageTool) ---------- */
+  function dictSet() {
+    const set = {};
+    (state.settings.dict || "").split(/[\s,;]+/).forEach(function (w) { if (w) set[w.toLowerCase()] = true; });
+    return set;
+  }
+  function isSpelling(m) {
+    return m.rule && (m.rule.issueType === "misspelling" || (m.rule.category && m.rule.category.id === "TYPOS"));
+  }
+  function getVal(key) {
+    const m = key.match(/^row(\d+)([pd])$/);
+    if (m) { const r = state.params[+m[1]]; return r ? r[m[2]] : ""; }
+    return state.texts[key] || "";
+  }
+  function setVal(key, val) {
+    const m = key.match(/^row(\d+)([pd])$/);
+    if (m) {
+      const r = state.params[+m[1]]; if (r) r[m[2]] = val;
+      if (inputs[key]) inputs[key].value = val;
+      renderParams(); fitTable();
+    } else {
+      state.texts[key] = val;
+      if (inputs[key]) inputs[key].value = val;
+      renderText(key); fitText(key);
+    }
+    scheduleSave();
+  }
+  function applyFix(key, m, rep) {
+    const v = getVal(key);
+    setVal(key, v.slice(0, m.offset) + rep + v.slice(m.offset + m.length));
+    checkField(key);
+  }
+  function renderIssues(key, matches) {
+    const box = issueEls[key], text = getVal(key);
+    box.textContent = "";
+    if (!matches.length) { box.className = "issues ok"; box.textContent = "\u2713 No spelling or grammar issues found"; return; }
+    box.className = "issues";
+    matches.forEach(function (m) {
+      const word = text.substr(m.offset, m.length);
+      const d = document.createElement("div"); d.className = "issue";
+      const bad = document.createElement("span"); bad.className = "bad"; bad.textContent = word || "(text)";
+      d.appendChild(bad); d.appendChild(document.createTextNode(" \u2014 " + m.message)); d.appendChild(document.createElement("br"));
+      (m.replacements || []).slice(0, 4).forEach(function (r) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "sug";
+        b.textContent = r.value === "" ? "(remove)" : r.value;
+        b.addEventListener("click", function () { applyFix(key, m, r.value); });
+        d.appendChild(b);
+      });
+      if (isSpelling(m) && word) {
+        const a = document.createElement("button"); a.type = "button"; a.className = "sug";
+        a.textContent = "Add \u201C" + word + "\u201D to dictionary";
+        a.addEventListener("click", function () {
+          state.settings.dict = (state.settings.dict ? state.settings.dict.replace(/[,\s]+$/, "") + ", " : "") + word;
+          $("dictTa").value = state.settings.dict; scheduleSave(); d.remove(); toast("Added to dictionary.");
+        });
+        d.appendChild(a);
+      }
+      const ig = document.createElement("button"); ig.type = "button"; ig.className = "sug ign"; ig.textContent = "Ignore";
+      ig.addEventListener("click", function () { d.remove(); });
+      d.appendChild(ig);
+      box.appendChild(d);
+    });
+  }
+  async function checkField(key) {
+    const box = issueEls[key];
+    if (!box) return 0;
+    box.textContent = ""; box.className = "issues";
+    const text = getVal(key);
+    if (!text.trim()) return 0;
+    box.textContent = "Checking\u2026"; box.className = "issues muted";
+    try {
+      const body = new URLSearchParams({ text: text, language: $("langSel").value });
+      const r = await fetch("https://api.languagetool.org/v2/check", {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json" }, body: body
+      });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const data = await r.json();
+      const dict = dictSet();
+      const matches = (data.matches || []).filter(function (m) {
+        return !(isSpelling(m) && dict[text.substr(m.offset, m.length).toLowerCase()]);
+      });
+      renderIssues(key, matches);
+      return matches.length;
+    } catch (e) {
+      box.className = "issues err";
+      box.textContent = "Couldn't reach the grammar service (" + e.message + "). Check your internet connection \u2014 browser spell-check still works.";
+      return -1;
+    }
+  }
+  const sleep = function (ms) { return new Promise(function (res) { setTimeout(res, ms); }); };
+  let checking = false;
+  async function checkAll() {
+    if (checking) return;
+    checking = true;
+    const btn = $("checkAllBtn"), status = $("checkStatus");
+    btn.disabled = true;
+    const keys = FIELDS.filter(function (f) {
+      if (f.type === "image") return false;
+      const v = (state.texts[f.key] || "").trim();
+      return v && v !== BODY;
+    }).map(function (f) { return f.key; });
+    state.params.forEach(function (r, i) {
+      if (r.p.trim() && r.p.trim() !== "Parameter") keys.push("row" + i + "p");
+      if (r.d.trim() && r.d.trim() !== "Description.....") keys.push("row" + i + "d");
+    });
+    let total = 0, failed = false;
+    for (let i = 0; i < keys.length; i++) {
+      status.textContent = "Checking " + (i + 1) + " of " + keys.length + "\u2026";
+      const n = await checkField(keys[i]);
+      if (n < 0) { failed = true; break; }
+      total += n;
+      if (i < keys.length - 1) await sleep(3200);
+    }
+    status.textContent = failed ? "Stopped \u2014 service unreachable." : (total ? total + " issue(s) found \u2014 see under the fields." : "\u2713 All clear.");
+    btn.disabled = false; checking = false;
+  }
+
+  /* ---------- PNG export ---------- */
+  function exportViaSvg(Hpx) {
+    return new Promise(function (resolve, reject) {
+      const saved = Array.prototype.slice.call(canvas.querySelectorAll(".sel,.drop"));
+      saved.forEach(function (e) { e.classList.remove("sel", "drop"); });
+      let xml;
+      try {
+        const clone = canvas.cloneNode(true);
+        const srcEls = [canvas].concat(Array.prototype.slice.call(canvas.querySelectorAll("*")));
+        const cloneEls = [clone].concat(Array.prototype.slice.call(clone.querySelectorAll("*")));
+        srcEls.forEach(function (el, i) {
+          const cs = getComputedStyle(el); let css = "";
+          for (let k = 0; k < cs.length; k++) { const p = cs[k]; css += p + ":" + cs.getPropertyValue(p) + ";"; }
+          cloneEls[i].setAttribute("style", css);
+        });
+        clone.querySelectorAll(".ph").forEach(function (p) { p.style.visibility = "hidden"; });
+        clone.style.transform = "none"; clone.style.boxShadow = "none"; clone.style.left = "0px"; clone.style.top = "0px";
+        xml = new XMLSerializer().serializeToString(clone);
+      } catch (e) { saved.forEach(function (x) { x.classList.add("sel"); }); reject(e); return; }
+      saved.forEach(function (x) { x.classList.add("sel"); });
+
+      const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><foreignObject width="100%" height="100%">' + xml + "</foreignObject></svg>";
+      const img = new Image();
+      img.onload = function () {
+        try {
+          const s = Hpx / H, cv = document.createElement("canvas");
+          cv.width = Math.round(W * s); cv.height = Hpx;
+          const ctx = cv.getContext("2d");
+          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+          ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, cv.width, cv.height);
+          cv.toBlob(function (b) { b ? resolve(b) : reject(new Error("empty blob")); }, "image/png");
+        } catch (e) { reject(e); }
+      };
+      img.onerror = function () { reject(new Error("svg render failed")); };
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+  }
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      const s = document.createElement("script"); s.src = src; s.onload = res;
+      s.onerror = function () { rej(new Error("script load failed")); };
+      document.head.appendChild(s);
+    });
+  }
+  async function exportViaHtml2canvas(Hpx) {
+    if (!window.html2canvas) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+    const saved = Array.prototype.slice.call(canvas.querySelectorAll(".sel"));
+    saved.forEach(function (e) { e.classList.remove("sel"); });
+    try {
+      const cv = await window.html2canvas(canvas, {
+        scale: Hpx / H, backgroundColor: "#ffffff", useCORS: true,
+        onclone: function (doc) {
+          const c = doc.getElementById("canvas"), z = doc.getElementById("sizer");
+          c.style.transform = "none"; c.style.boxShadow = "none";
+          z.style.width = W + "px"; z.style.height = H + "px";
+          doc.querySelectorAll(".ph").forEach(function (p) { p.style.visibility = "hidden"; });
+        }
+      });
+      return await new Promise(function (resolve, reject) { cv.toBlob(function (b) { b ? resolve(b) : reject(new Error("empty blob")); }, "image/png"); });
+    } finally { saved.forEach(function (e) { e.classList.add("sel"); }); }
+  }
+  function exportPng() {
+    const Hpx = parseInt($("pngRes").value, 10) || 1080;
+    const btn = $("pngBtn"); btn.disabled = true; toast("Preparing PNG\u2026");
+    exportViaSvg(Hpx)
+      .catch(function () { toast("Trying alternative export method (needs internet)\u2026"); return exportViaHtml2canvas(Hpx); })
+      .then(function (blob) { downloadBlob(blob, slug() + "-" + Hpx + "p.png"); toast("PNG downloaded."); })
+      .catch(function () { alert("PNG export isn't available in this browser. Please use Print to PDF instead."); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  /* ---------- Save / load / new ---------- */
+  function saveProject() {
+    downloadBlob(new Blob([JSON.stringify(state)], { type: "application/json" }), slug() + ".template.json");
+    toast("Project saved to your downloads.");
+  }
+  function loadProject(file) {
+    const r = new FileReader();
+    r.onload = function () {
+      try { state = sanitize(JSON.parse(r.result)); renderAll(); scheduleSave(); toast("Project loaded."); }
+      catch (e) { alert("That file isn't a valid template project."); }
+    };
+    r.readAsText(file);
+  }
+  $("saveBtn").addEventListener("click", saveProject);
+  $("loadBtn").addEventListener("click", function () { $("loadFile").click(); });
+  $("loadFile").addEventListener("change", function () { const f = $("loadFile").files[0]; if (f) loadProject(f); $("loadFile").value = ""; });
+  $("newBtn").addEventListener("click", function () {
+    if (!confirm("Start a new blank project? Anything not saved with \u201CSave project\u201D will be lost.")) return;
+    state = defaultState(); renderAll(); scheduleSave(); toast("New project started.");
+  });
+  $("printBtn").addEventListener("click", function () { updatePrintStyle(); window.print(); });
+  $("pngBtn").addEventListener("click", exportPng);
+  $("checkAllBtn").addEventListener("click", checkAll);
+
+  /* ---------- Init ---------- */
+  buildForm();
+  try {
+    const saved = localStorage.getItem(STORE_KEY);
+    if (saved) { state = sanitize(JSON.parse(saved)); toast("Restored your last session."); }
+  } catch (e) { /* ignore */ }
+  renderAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitAll);
+  window.addEventListener("load", refitAll);
+})();
+</script>
+</body>
+</html>
